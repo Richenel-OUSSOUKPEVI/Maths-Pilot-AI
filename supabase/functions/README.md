@@ -1,0 +1,1 @@
+Future Edge Functions (AI tutor, voice) live here. Secrets are read with Deno.env.get, never in the frontend.
