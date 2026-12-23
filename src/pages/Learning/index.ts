@@ -1,1 +1,1 @@
-export {};
+export { LearningPage } from './LearningPage';

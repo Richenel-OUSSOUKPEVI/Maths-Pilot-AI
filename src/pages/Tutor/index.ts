@@ -1,1 +1,1 @@
-export {};
+export { TutorPage } from './TutorPage';

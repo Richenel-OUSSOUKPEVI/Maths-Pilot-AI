@@ -4,9 +4,21 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: '#14213d',
-        paper: '#f7f8fb',
-        brand: { 50: '#eef3ff', 100: '#dbe6ff', 600: '#2f5bea', 700: '#2447c4' },
+        ink: '#202835',
+        muted: '#434C59',
+        paper: '#F8FAFC',
+        surface: {
+          DEFAULT: '#FFFFFF',
+          subtle: '#F3F4F6',
+          soft: '#F1F4F9',
+        },
+        brand: {
+          50: '#EFF4FF',
+          100: '#E8EFFE',
+          200: '#D2DAEB',
+          600: '#2563EB',
+          700: '#1D4ED8',
+        },
         amber: { accent: '#f2a93b' },
       },
       fontFamily: {
