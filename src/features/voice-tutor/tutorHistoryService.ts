@@ -1,4 +1,5 @@
 import { supabase } from '../../services/supabase/client';
+import { FunctionsHttpError } from '@supabase/supabase-js';
 import type { Database } from '../../types/database';
 
 export type TutorConversation = Pick<
@@ -105,5 +106,65 @@ export async function appendTutorStudentMessage(
     attachment_url: null,
     sequence_number: row.sequence_number,
     created_at: row.created_at,
+  };
+}
+
+export async function generateTutorResponse(
+  conversationId: string,
+  studentMessageId: string,
+): Promise<TutorHistoryMessage> {
+  const client = requireSupabase();
+  const { data, error } = await client.functions.invoke('tutor-chat', {
+    body: {
+      conversation_id: conversationId,
+      student_message_id: studentMessageId,
+    },
+  });
+
+  if (error) {
+    if (error instanceof FunctionsHttpError) {
+      let errorPayload: unknown;
+      try {
+        errorPayload = await error.context.clone().json();
+      } catch {
+        errorPayload = null;
+      }
+
+      const responseBody =
+        typeof errorPayload === 'object' && errorPayload !== null
+          ? (errorPayload as Record<string, unknown>)
+          : null;
+      const serverMessage =
+        typeof responseBody?.error === 'string' ? responseBody.error : undefined;
+      const errorCode = typeof responseBody?.code === 'string' ? responseBody.code : undefined;
+
+      if (serverMessage) {
+        throw new Error(
+          `Impossible de générer la réponse du tuteur : ${serverMessage}${
+            errorCode ? ` (${errorCode})` : ''
+          }`,
+        );
+      }
+    }
+
+    throw new Error(`Impossible de générer la réponse du tuteur : ${error.message}`);
+  }
+
+  const message = data?.message;
+  if (!message?.id) {
+    throw new Error('Le tuteur n’a retourné aucune réponse.');
+  }
+
+  return {
+    id: message.id,
+    conversation_id: message.conversation_id,
+    sender: message.sender,
+    modality: message.modality,
+    content_text: message.content_text,
+    formula_latex: message.formula_latex ?? null,
+    audio_url: null,
+    attachment_url: null,
+    sequence_number: message.sequence_number,
+    created_at: message.created_at,
   };
 }

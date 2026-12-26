@@ -14,6 +14,12 @@ La migration corrective `20261226120000_grant_curriculum_select.sql` accorde `SE
 
 La migration `20261226121500_tutor_conversation_history.sql` prépare l’historique privé du tuteur. Elle accorde à `authenticated` les seules colonnes nécessaires pour lister/créer ses conversations et lire leurs messages ; les politiques RLS limitent ces opérations aux conversations du profil `student` connecté. Les messages sont ajoutés par la RPC `append_tutor_student_message`, qui vérifie le profil et le propriétaire, sérialise l’attribution des numéros de séquence et met à jour la dernière activité. Aucun droit direct d’écriture sur les messages ni aucun accès à `anon` n’est accordé. Cette migration est locale et doit être validée puis exécutée manuellement ; elle n’a pas été appliquée à Supabase.
 
+La migration `20261226130000_ai_tutor_response.sql` prépare l’enregistrement sécurisé des réponses du tuteur. Elle ajoute uniquement la RPC `append_tutor_assistant_message`, exécutables par `service_role`, pour vérifier le propriétaire et éviter les doublons lors d’une nouvelle tentative réseau. Elle ne donne aucun privilège d’écriture directe aux utilisateurs authentifiés et ne contacte aucun fournisseur IA.
+
+La migration additive `20261226140000_tutor_gemini_provider.sql` remplace uniquement l’implémentation de la RPC existante afin d’identifier les nouvelles réponses comme provenant de Gemini. Elle conserve les contrôles du propriétaire, le rôle élève, la séquence atomique et les privilèges `service_role`; elle ne modifie aucun contenu ni aucune politique pédagogique.
+
+La migration `20261226150000_tutor_service_role_read_access.sql` accorde à `service_role` uniquement les colonnes lues par l’Edge Function `tutor-chat` dans les conversations, profils, messages et ressources pédagogiques. Elle ne modifie ni RLS, ni les privilèges des rôles `anon`/`authenticated`, ni les droits d’écriture. Elle doit être examinée puis appliquée manuellement au projet Supabase concerné ; elle n’a pas été exécutée.
+
 Pour appliquer les migrations sur un projet Supabase lié :
 
 ```bash

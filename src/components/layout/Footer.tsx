@@ -1,7 +1,7 @@
 import { Logo } from '../common/Logo';
 import { ConnectionBadge } from '../common/ConnectionBadge';
 
-/** Pied de page sobre indiquant le statut prototype Sprint 2 et la connexion Supabase. */
+/** Pied de page du MVP indiquant la connexion Supabase. */
 export function Footer() {
   return (
     <footer className="border-t border-slate-200 bg-white">
@@ -16,7 +16,7 @@ export function Footer() {
         <div className="flex flex-col items-start gap-2 md:items-end">
           <ConnectionBadge />
           <p className="text-xs text-muted">
-            © {new Date().getFullYear()} MathsPilot AI — Sprint 3.
+            © {new Date().getFullYear()} Maths-Pilot-AI — MVP fonctionnel.
           </p>
         </div>
       </div>

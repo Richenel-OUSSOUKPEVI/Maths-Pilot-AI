@@ -84,8 +84,7 @@ export function LearningPage() {
           Espace apprentissage
         </h1>
         <p className="mt-1 text-sm text-muted sm:text-base">
-          Consulte les chapitres du programme officiel de 3e. Les contenus pédagogiques seront
-          ajoutés ultérieurement.
+          Consulte les chapitres, leçons et exercices publiés du programme officiel de 3e.
         </p>
       </div>
 

@@ -328,6 +328,24 @@ export interface Database {
           created_at: string;
         }[];
       };
+      append_tutor_assistant_message: {
+        Args: {
+          p_conversation_id: string;
+          p_user_id: string;
+          p_student_message_id: string;
+          p_content_text: string;
+        };
+        Returns: {
+          id: string;
+          conversation_id: string;
+          sender: 'tutor';
+          modality: 'text';
+          content_text: string;
+          formula_latex: string | null;
+          sequence_number: number;
+          created_at: string;
+        }[];
+      };
     };
   };
 }

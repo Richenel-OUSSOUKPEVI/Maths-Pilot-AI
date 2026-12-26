@@ -1,3 +1,5 @@
+import { MathText } from './MathText';
+
 export interface ChatBubbleProps {
   sender: 'user' | 'tutor';
   text: string;
@@ -19,10 +21,12 @@ export function ChatBubble({ sender, text, formula }: ChatBubbleProps) {
   return (
     <div className="flex justify-start">
       <div className="max-w-[90%] rounded-2xl rounded-bl-sm border border-slate-200 bg-white px-4 py-3 text-sm leading-relaxed text-ink">
-        <p>{text}</p>
+        <p>
+          <MathText text={text} />
+        </p>
         {formula && (
-          <div className="mt-2.5 rounded-lg bg-brand-50 px-3 py-2 font-mono text-xs font-semibold text-brand-700 sm:text-sm">
-            {formula}
+          <div className="mt-2.5 rounded-lg bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 sm:text-sm">
+            <MathText text={formula} />
           </div>
         )}
       </div>

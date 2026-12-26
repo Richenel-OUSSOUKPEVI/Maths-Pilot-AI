@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { Badge } from '../../components/ui/Badge';
 import { LinkButton } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
-import { ChatBubble } from '../../components/common/ChatBubble';
 import { ConnectionBadge } from '../../components/common/ConnectionBadge';
 import { MathIconBadge } from '../../components/common/MathIconBadge';
 
@@ -67,9 +66,7 @@ const steps = [
   },
 ];
 
-const previewPrompts = ['Résoudre 2x + 5 = 13', 'Le théorème de Thalès', 'Une fonction affine'];
-
-/** Page d'accueil MathsPilot AI alignée sur le prototype Momen Sprint 2. */
+/** Page d'accueil du MVP Maths-Pilot-AI. */
 export function HomePage() {
   return (
     <div className="bg-white">
@@ -81,12 +78,13 @@ export function HomePage() {
         </div>
 
         <h1 className="mt-6 font-display text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-5xl">
-          Comprendre les mathématiques, pas seulement les réciter.
+          Les maths, c'est plus facile quand on apprend en s'amusant !
         </h1>
 
         <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
-          MathsPilot AI t&apos;accompagne pas à pas : le tuteur te guide, repère tes erreurs et
-          adapte ses explications à ton niveau, pour réussir ton année de troisième.
+          Avec Maths-Pilot-AI, découvre les mathématiques autrement. Apprends à ton rythme, pose tes
+          questions et progresse avec ton tuteur intelligent. Ici, tu as le droit de te tromper :
+          chaque erreur est une occasion d'apprendre !
         </p>
 
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -103,40 +101,110 @@ export function HomePage() {
         </p>
       </section>
 
-      {/* Aperçu du tuteur IA */}
-      <section className="mx-auto max-w-3xl px-4 pb-16">
-        <Card variant="highlight" className="p-5 sm:p-7">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-brand-200/70 pb-3">
-            <div>
-              <p className="font-display text-base font-bold text-ink">Ton tuteur MathsPilot</p>
-              <p className="text-xs text-muted">Guidage étape par étape · Aperçu</p>
-            </div>
-            <Badge variant="soft">Prototype Sprint 2</Badge>
-          </div>
+      {/* Illustration mathématique animée */}
+      <section className="mx-auto max-w-5xl px-4 pb-16" aria-hidden="true">
+        <div className="home-math-scene h-56 overflow-hidden rounded-3xl border border-brand-100 shadow-sm sm:h-72">
+          <svg
+            viewBox="0 0 1200 420"
+            className="h-full w-full"
+            preserveAspectRatio="xMidYMid slice"
+            focusable="false"
+          >
+            <defs>
+              <linearGradient id="home-scene-background" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#effcf8" />
+                <stop offset="55%" stopColor="#f5f9ff" />
+                <stop offset="100%" stopColor="#fff8e8" />
+              </linearGradient>
+              <linearGradient id="home-scene-page" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#ffffff" />
+                <stop offset="100%" stopColor="#e6f5f1" />
+              </linearGradient>
+              <radialGradient id="home-scene-glow">
+                <stop offset="0%" stopColor="#b8eee0" stopOpacity=".65" />
+                <stop offset="100%" stopColor="#b8eee0" stopOpacity="0" />
+              </radialGradient>
+            </defs>
 
-          <div className="space-y-3">
-            <ChatBubble sender="user" text="Je n'arrive pas à résoudre : 2x + 5 = 13" />
-            <ChatBubble
-              sender="tutor"
-              text="Pas de souci ! Commence par isoler le terme en x en soustrayant 5 des deux côtés de l'égalité :"
-              formula="2x + 5 = 13  →  2x = 13 − 5 = 8  →  x = 4"
+            <rect width="1200" height="420" fill="url(#home-scene-background)" />
+            <circle cx="220" cy="85" r="190" fill="url(#home-scene-glow)" />
+            <circle cx="1010" cy="345" r="230" fill="url(#home-scene-glow)" />
+            <path
+              d="M0 330C170 280 250 385 435 340s275-74 430-25 218 31 335-9v114H0Z"
+              fill="#dff4ed"
+              opacity=".58"
             />
-          </div>
+            <path
+              d="M0 365c180-42 305 34 480 0s307-43 454-7 190 19 266-5v67H0Z"
+              fill="#d4eee9"
+              opacity=".56"
+            />
 
-          <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-brand-200/70 pt-4">
-            <span className="text-xs font-semibold text-muted">Essayer :</span>
-            {previewPrompts.map((prompt) => (
-              <Link
-                key={prompt}
-                to="/tuteur"
-                state={{ initialPrompt: prompt }}
-                className="rounded-full border border-brand-200 bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-100"
-              >
-                {prompt}
-              </Link>
-            ))}
-          </div>
-        </Card>
+            <g className="home-math-scene__float home-math-scene__float--slow">
+              <rect x="128" y="92" width="148" height="66" rx="20" fill="#fff" opacity=".88" />
+              <text x="202" y="135" textAnchor="middle" fill="#287d70" fontSize="29" fontWeight="700">
+                x + y
+              </text>
+            </g>
+            <g className="home-math-scene__float home-math-scene__float--quick">
+              <circle cx="1020" cy="115" r="43" fill="#fff" opacity=".86" />
+              <text x="1020" y="126" textAnchor="middle" fill="#e39b35" fontSize="35" fontWeight="700">
+                π
+              </text>
+            </g>
+            <g className="home-math-scene__float home-math-scene__float--slow">
+              <rect x="890" y="255" width="156" height="62" rx="19" fill="#fff" opacity=".88" />
+              <text x="968" y="295" textAnchor="middle" fill="#5474bd" fontSize="25" fontWeight="700">
+                a² + b²
+              </text>
+            </g>
+            <g className="home-math-scene__float home-math-scene__float--quick">
+              <path d="m338 91 28 49h-56Z" fill="#f4c76e" opacity=".9" />
+              <path d="m338 106 15 26h-30Z" fill="#fff8e8" />
+            </g>
+
+            <g className="home-math-scene__float">
+              <path
+                d="M404 184c55-25 109-25 164 0v142c-55-25-109-25-164 0Z"
+                fill="url(#home-scene-page)"
+                stroke="#9bcfc3"
+                strokeWidth="4"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M568 184c55-25 109-25 164 0v142c-55-25-109-25-164 0Z"
+                fill="#fff"
+                stroke="#9bcfc3"
+                strokeWidth="4"
+                strokeLinejoin="round"
+              />
+              <path d="M568 187v138" stroke="#83bdb0" strokeWidth="4" />
+              <path d="M433 218c35-12 69-12 101 0M433 244c35-12 69-12 101 0M433 270c35-12 69-12 101 0" fill="none" stroke="#b4dbd2" strokeWidth="5" strokeLinecap="round" />
+              <path d="M601 218c35-12 69-12 101 0M601 244c35-12 69-12 101 0M601 270c35-12 69-12 101 0" fill="none" stroke="#b4dbd2" strokeWidth="5" strokeLinecap="round" />
+            </g>
+
+            <g className="home-math-scene__float home-math-scene__float--quick">
+              <circle cx="790" cy="111" r="29" fill="#fff" opacity=".8" />
+              <path d="m790 91 17 31h-34Z" fill="none" stroke="#e39b35" strokeWidth="4" strokeLinejoin="round" />
+            </g>
+            <path
+              className="home-math-scene__graph"
+              d="m774 280 44-35 43 16 48-66"
+              fill="none"
+              stroke="#5c8acb"
+              strokeWidth="5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <g className="home-math-scene__spark" fill="#e7ad4b">
+              <path d="m300 244 7 19 19 7-19 7-7 19-7-19-19-7 19-7Z" />
+              <path d="m840 91 5 13 13 5-13 5-5 13-5-13-13-5 13-5Z" />
+            </g>
+            <circle cx="362" cy="315" r="6" fill="#69b6a5" />
+            <circle cx="817" cy="339" r="5" fill="#e7ad4b" />
+            <circle cx="1101" cy="211" r="7" fill="#86a7dc" />
+          </svg>
+        </div>
       </section>
 
       {/* Tout pour progresser */}

@@ -12,6 +12,7 @@ import {
   TUTOR_GUIDE_STEPS,
   appendTutorStudentMessage,
   createTutorConversation,
+  generateTutorResponse,
   getTutorConversations,
   getTutorMessages,
   type TutorConversation,
@@ -53,12 +54,17 @@ export function TutorPage() {
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [creatingConversation, setCreatingConversation] = useState(false);
   const [sending, setSending] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [messagesError, setMessagesError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [input, setInput] = useState('');
   const [historyReloadKey, setHistoryReloadKey] = useState(0);
   const [messagesReloadKey, setMessagesReloadKey] = useState(0);
+  const [pendingTutorRequest, setPendingTutorRequest] = useState<{
+    conversationId: string;
+    studentMessageId: string;
+  } | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const studentId = user?.id ?? null;
 
@@ -182,10 +188,12 @@ export function TutorPage() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const content = input.trim();
-    if (!studentId || !content || sending || creatingConversation || messagesLoading) return;
+    if (!studentId || !content || sending || generating || creatingConversation || messagesLoading)
+      return;
 
     setSending(true);
     setActionError(null);
+    setPendingTutorRequest(null);
 
     let newlyCreatedConversationId: string | null = null;
     try {
@@ -219,13 +227,69 @@ export function TutorPage() {
           ),
       );
       setInput('');
+      setSending(false);
+      setGenerating(true);
+
+      try {
+        const tutorMessage = await generateTutorResponse(conversationId, savedMessage.id);
+        setMessages((current) => {
+          if (current.some((message) => message.id === tutorMessage.id)) return current;
+          return [...current, tutorMessage];
+        });
+        setConversations((current) =>
+          current
+            .map((item) =>
+              item.id === conversationId
+                ? {
+                    ...item,
+                    last_message_at: tutorMessage.created_at,
+                  }
+                : item,
+            )
+            .sort(
+              (left, right) =>
+                new Date(right.last_message_at).getTime() -
+                new Date(left.last_message_at).getTime(),
+            ),
+        );
+        setPendingTutorRequest(null);
+      } catch (error: unknown) {
+        setPendingTutorRequest({
+          conversationId,
+          studentMessageId: savedMessage.id,
+        });
+        setActionError(getErrorMessage(error));
+      } finally {
+        setGenerating(false);
+      }
     } catch (error: unknown) {
       if (newlyCreatedConversationId) {
         setSelectedConversationId(newlyCreatedConversationId);
       }
       setActionError(getErrorMessage(error));
-    } finally {
       setSending(false);
+    }
+  };
+
+  const handleRetryTutorResponse = async () => {
+    if (!pendingTutorRequest || generating) return;
+
+    setGenerating(true);
+    setActionError(null);
+    try {
+      const tutorMessage = await generateTutorResponse(
+        pendingTutorRequest.conversationId,
+        pendingTutorRequest.studentMessageId,
+      );
+      setMessages((current) => {
+        if (current.some((message) => message.id === tutorMessage.id)) return current;
+        return [...current, tutorMessage];
+      });
+      setPendingTutorRequest(null);
+    } catch (error: unknown) {
+      setActionError(getErrorMessage(error));
+    } finally {
+      setGenerating(false);
     }
   };
 
@@ -247,7 +311,7 @@ export function TutorPage() {
           type="button"
           variant="outline"
           onClick={() => void handleStartConversation()}
-          disabled={!studentId || creatingConversation || sending}
+          disabled={!studentId || creatingConversation || sending || generating}
         >
           {creatingConversation ? (
             <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -350,18 +414,32 @@ export function TutorPage() {
                 </p>
               </div>
             )}
+            {generating && (
+              <div className="flex items-center gap-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">
+                <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+                Le tuteur rédige une réponse…
+              </div>
+            )}
             <div ref={messagesEndRef} />
           </div>
 
-          <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-900">
-            Le moteur de génération IA n’est pas encore connecté. Tes messages sont sauvegardés,
-            mais aucune réponse automatique n’est générée pour le moment.
-          </div>
-
           {actionError && (
-            <p className="text-sm text-rose-700" role="alert">
-              {actionError}
-            </p>
+            <div className="flex flex-col gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-rose-700" role="alert">
+                {actionError}
+              </p>
+              {pendingTutorRequest && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-9 shrink-0 px-3 py-1.5 text-xs"
+                  onClick={() => void handleRetryTutorResponse()}
+                  disabled={generating}
+                >
+                  Réessayer
+                </Button>
+              )}
+            </div>
           )}
 
           <form onSubmit={(event) => void handleSubmit(event)} className="flex items-end gap-2">
@@ -383,7 +461,12 @@ export function TutorPage() {
               maxLength={4000}
               className="min-h-[2.75rem] flex-1 resize-y rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20"
               disabled={
-                !studentId || sending || creatingConversation || historyLoading || messagesLoading
+                !studentId ||
+                sending ||
+                generating ||
+                creatingConversation ||
+                historyLoading ||
+                messagesLoading
               }
             />
             <Button
@@ -393,18 +476,21 @@ export function TutorPage() {
                 !studentId ||
                 !input.trim() ||
                 sending ||
+                generating ||
                 creatingConversation ||
                 historyLoading ||
                 messagesLoading
               }
               aria-label="Enregistrer le message"
             >
-              {sending ? (
+              {sending || generating ? (
                 <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
                 <Send className="h-4 w-4" aria-hidden="true" />
               )}
-              <span className="hidden sm:inline">{sending ? 'Envoi…' : 'Envoyer'}</span>
+              <span className="hidden sm:inline">
+                {sending ? 'Envoi…' : generating ? 'Génération…' : 'Envoyer'}
+              </span>
             </Button>
           </form>
           <p className="-mt-2 text-xs text-muted">
@@ -421,7 +507,7 @@ export function TutorPage() {
                 variant="soft"
                 className="min-h-9 px-3 py-1.5 text-xs"
                 onClick={() => void handleStartConversation()}
-                disabled={!studentId || creatingConversation || sending}
+                disabled={!studentId || creatingConversation || sending || generating}
               >
                 <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
                 Nouveau
@@ -453,7 +539,7 @@ export function TutorPage() {
                     <button
                       type="button"
                       onClick={() => handleSelectConversation(conversation.id)}
-                      disabled={sending || creatingConversation}
+                      disabled={sending || generating || creatingConversation}
                       aria-current={selectedConversationId === conversation.id ? 'true' : undefined}
                       className={`w-full rounded-lg px-3 py-2.5 text-left transition hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
                         selectedConversationId === conversation.id

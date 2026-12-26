@@ -5,3 +5,76 @@
 body {
   @apply bg-paper font-sans text-ink antialiased;
 }
+
+.home-math-scene {
+  background: #effcf8;
+}
+
+.home-math-scene__float {
+  animation: home-math-float 7s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.home-math-scene__float--slow {
+  animation-delay: -3.5s;
+  animation-duration: 9s;
+}
+
+.home-math-scene__float--quick {
+  animation-delay: -1.5s;
+  animation-duration: 6s;
+}
+
+.home-math-scene__graph {
+  animation: home-math-draw 5s ease-in-out infinite alternate;
+  stroke-dasharray: 220;
+  stroke-dashoffset: 220;
+}
+
+.home-math-scene__spark {
+  animation: home-math-sparkle 3s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes home-math-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes home-math-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes home-math-sparkle {
+  from {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-math-scene__float,
+  .home-math-scene__spark {
+    animation: none;
+  }
+
+  .home-math-scene__graph {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
