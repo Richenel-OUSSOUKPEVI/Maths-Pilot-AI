@@ -10,7 +10,12 @@ Les tables `profiles` et `school_levels` restent actuellement inaccessibles aux 
 
 La migration `0004_seed_grade_3_math_chapters.sql` insère les 16 chapitres de 3e – Mathématiques, non publiés et non archivés, sans créer de leçons ni d’exercices. Elle exige une unique association active 3e–Mathématiques et doit être appliquée séparément après validation.
 
+La migration corrective `20261226120000_grant_curriculum_select.sql` accorde `SELECT` à `authenticated` sur `chapters`, `lessons` et `exercises`, ainsi que les seules colonnes de profil et de référentiel nécessaires aux politiques RLS. Elle vérifie que RLS est déjà active et rétablit la politique de lecture du profil personnel ainsi que les politiques du programme `step6_chapters_select_curriculum`, `step7_lessons_select_published_or_staff` et `step7_exercises_select_published_or_staff` : les élèves ne voient que les chapitres et contenus publiés et non archivés, tandis que les enseignants et administrateurs peuvent prévisualiser les éléments non archivés. Elle s’arrête avec une erreur si une autre politique permissive applicable à ces lectures est détectée, afin qu’elle soit examinée plutôt que supprimée. Elle n’accorde aucun accès à `anon` ni à `exercise_solutions`, dont la consultation reste limitée à la RPC sécurisée. Elle reste à exécuter manuellement dans le SQL Editor après validation ; elle n’a pas été appliquée.
+
+La migration `20261226121500_tutor_conversation_history.sql` prépare l’historique privé du tuteur. Elle accorde à `authenticated` les seules colonnes nécessaires pour lister/créer ses conversations et lire leurs messages ; les politiques RLS limitent ces opérations aux conversations du profil `student` connecté. Les messages sont ajoutés par la RPC `append_tutor_student_message`, qui vérifie le profil et le propriétaire, sérialise l’attribution des numéros de séquence et met à jour la dernière activité. Aucun droit direct d’écriture sur les messages ni aucun accès à `anon` n’est accordé. Cette migration est locale et doit être validée puis exécutée manuellement ; elle n’a pas été appliquée à Supabase.
+
 Pour appliquer les migrations sur un projet Supabase lié :
+
 ```bash
 npx supabase db push
 ```

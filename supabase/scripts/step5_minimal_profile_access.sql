@@ -94,6 +94,7 @@ GRANT SELECT (
   first_name,
   last_name,
   display_name,
+  role,
   country,
   school_name,
   preferred_language,

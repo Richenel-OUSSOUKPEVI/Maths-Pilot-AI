@@ -1,5 +1,6 @@
 -- Sprint 3 (Contenus pédagogiques) : accès contrôlé aux leçons, exercices et corrigés.
--- À exécuter manuellement dans le SQL Editor de Supabase après 0005_seed_grade_3_math_contents.sql.
+-- À exécuter manuellement après 0005_seed_grade_3_math_contents.sql,
+-- une fois les étapes 5 et 6 appliquées.
 --
 -- Règles de sécurité :
 -- 1. Les élèves (role = 'student') ne voient QUE les contenus publiés (is_published = true, archived_at IS NULL).
@@ -13,85 +14,73 @@ ALTER TABLE public.lessons ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.exercises ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.exercise_solutions ENABLE ROW LEVEL SECURITY;
 
-GRANT SELECT (id, chapter_id, slug, title, content_markdown, key_formulas, order_index, estimated_minutes, is_published, archived_at)
+GRANT SELECT
   ON TABLE public.lessons
   TO authenticated;
 
-GRANT SELECT (id, chapter_id, lesson_id, title, prompt_markdown, exercise_type, difficulty, points, hints, order_index, is_published, archived_at)
+GRANT SELECT
   ON TABLE public.exercises
   TO authenticated;
 
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public' AND tablename = 'lessons' AND policyname = 'step7_lessons_select_published_or_staff'
-  ) THEN
-    CREATE POLICY step7_lessons_select_published_or_staff
-      ON public.lessons
-      FOR SELECT
-      TO authenticated
-      USING (
-        archived_at IS NULL
-        AND EXISTS (
-          SELECT 1
-          FROM public.chapters AS c
-          JOIN public.level_subjects AS ls ON ls.id = c.level_subject_id
-          JOIN public.school_levels AS sl ON sl.id = ls.school_level_id
-          JOIN public.subjects AS s ON s.id = ls.subject_id
-          WHERE c.id = lessons.chapter_id
-            AND c.archived_at IS NULL
-            AND ls.is_active IS TRUE
-            AND sl.is_active IS TRUE
-            AND s.is_active IS TRUE
-            AND (
-              (lessons.is_published IS TRUE AND c.is_published IS TRUE)
-              OR EXISTS (
-                SELECT 1
-                FROM public.profiles AS p
-                WHERE p.id = (SELECT auth.uid())
-                  AND p.role IN ('teacher', 'admin')
-              )
-            )
+DROP POLICY IF EXISTS step7_lessons_select_published_or_staff ON public.lessons;
+CREATE POLICY step7_lessons_select_published_or_staff
+  ON public.lessons
+  FOR SELECT
+  TO authenticated
+  USING (
+    archived_at IS NULL
+    AND EXISTS (
+      SELECT 1
+      FROM public.chapters AS c
+      JOIN public.level_subjects AS ls ON ls.id = c.level_subject_id
+      JOIN public.school_levels AS sl ON sl.id = ls.school_level_id
+      JOIN public.subjects AS s ON s.id = ls.subject_id
+      WHERE c.id = lessons.chapter_id
+        AND c.archived_at IS NULL
+        AND ls.is_active IS TRUE
+        AND sl.is_active IS TRUE
+        AND s.is_active IS TRUE
+        AND (
+          (lessons.is_published IS TRUE AND c.is_published IS TRUE)
+          OR EXISTS (
+            SELECT 1
+            FROM public.profiles AS p
+            WHERE p.id = (SELECT auth.uid())
+              AND p.role IN ('teacher', 'admin')
+          )
         )
-      );
-  END IF;
+    )
+  );
 
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public' AND tablename = 'exercises' AND policyname = 'step7_exercises_select_published_or_staff'
-  ) THEN
-    CREATE POLICY step7_exercises_select_published_or_staff
-      ON public.exercises
-      FOR SELECT
-      TO authenticated
-      USING (
-        archived_at IS NULL
-        AND EXISTS (
-          SELECT 1
-          FROM public.chapters AS c
-          JOIN public.level_subjects AS ls ON ls.id = c.level_subject_id
-          JOIN public.school_levels AS sl ON sl.id = ls.school_level_id
-          JOIN public.subjects AS s ON s.id = ls.subject_id
-          WHERE c.id = exercises.chapter_id
-            AND c.archived_at IS NULL
-            AND ls.is_active IS TRUE
-            AND sl.is_active IS TRUE
-            AND s.is_active IS TRUE
-            AND (
-              (exercises.is_published IS TRUE AND c.is_published IS TRUE)
-              OR EXISTS (
-                SELECT 1
-                FROM public.profiles AS p
-                WHERE p.id = (SELECT auth.uid())
-                  AND p.role IN ('teacher', 'admin')
-              )
-            )
+DROP POLICY IF EXISTS step7_exercises_select_published_or_staff ON public.exercises;
+CREATE POLICY step7_exercises_select_published_or_staff
+  ON public.exercises
+  FOR SELECT
+  TO authenticated
+  USING (
+    archived_at IS NULL
+    AND EXISTS (
+      SELECT 1
+      FROM public.chapters AS c
+      JOIN public.level_subjects AS ls ON ls.id = c.level_subject_id
+      JOIN public.school_levels AS sl ON sl.id = ls.school_level_id
+      JOIN public.subjects AS s ON s.id = ls.subject_id
+      WHERE c.id = exercises.chapter_id
+        AND c.archived_at IS NULL
+        AND ls.is_active IS TRUE
+        AND sl.is_active IS TRUE
+        AND s.is_active IS TRUE
+        AND (
+          (exercises.is_published IS TRUE AND c.is_published IS TRUE)
+          OR EXISTS (
+            SELECT 1
+            FROM public.profiles AS p
+            WHERE p.id = (SELECT auth.uid())
+              AND p.role IN ('teacher', 'admin')
+          )
         )
-      );
-  END IF;
-END;
-$$;
+    )
+  );
 
 -- Fonction RPC sécurisée pour consulter le corrigé d'un exercice précis à la demande.
 CREATE OR REPLACE FUNCTION public.get_exercise_solution(p_exercise_id uuid)

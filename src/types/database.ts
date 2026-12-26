@@ -99,6 +99,36 @@ type ExerciseRow = {
   updated_at: string;
 };
 
+type TutorConversationRow = {
+  id: string;
+  student_id: string;
+  chapter_id: string | null;
+  lesson_id: string | null;
+  exercise_id: string | null;
+  title: string;
+  mode: 'text' | 'voice' | 'hybrid';
+  status: 'active' | 'archived' | 'resolved';
+  context_summary: unknown;
+  last_message_at: string;
+  created_at: string;
+  updated_at: string;
+};
+
+type TutorMessageRow = {
+  id: string;
+  conversation_id: string;
+  sender: 'student' | 'tutor' | 'system';
+  modality: 'text' | 'voice' | 'image' | 'hybrid';
+  content_text: string | null;
+  formula_latex: string | null;
+  audio_url: string | null;
+  audio_duration_ms: number | null;
+  attachment_url: string | null;
+  ai_metadata: unknown;
+  sequence_number: number;
+  created_at: string;
+};
+
 export interface Database {
   public: {
     Tables: {
@@ -198,6 +228,81 @@ export interface Database {
           },
         ];
       };
+      tutor_conversations: {
+        Row: TutorConversationRow;
+        Insert: {
+          id?: string;
+          student_id: string;
+          chapter_id?: string | null;
+          lesson_id?: string | null;
+          exercise_id?: string | null;
+          title?: string;
+          mode?: TutorConversationRow['mode'];
+          status?: TutorConversationRow['status'];
+          context_summary?: unknown;
+          last_message_at?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<TutorConversationRow>;
+        Relationships: [
+          {
+            foreignKeyName: 'tutor_conversations_student_id_fkey';
+            columns: ['student_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'tutor_conversations_chapter_id_fkey';
+            columns: ['chapter_id'];
+            isOneToOne: false;
+            referencedRelation: 'chapters';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'tutor_conversations_lesson_id_fkey';
+            columns: ['lesson_id'];
+            isOneToOne: false;
+            referencedRelation: 'lessons';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'tutor_conversations_exercise_id_fkey';
+            columns: ['exercise_id'];
+            isOneToOne: false;
+            referencedRelation: 'exercises';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      tutor_messages: {
+        Row: TutorMessageRow;
+        Insert: {
+          id?: string;
+          conversation_id: string;
+          sender: TutorMessageRow['sender'];
+          modality?: TutorMessageRow['modality'];
+          content_text?: string | null;
+          formula_latex?: string | null;
+          audio_url?: string | null;
+          audio_duration_ms?: number | null;
+          attachment_url?: string | null;
+          ai_metadata?: unknown;
+          sequence_number: number;
+          created_at?: string;
+        };
+        Update: Partial<TutorMessageRow>;
+        Relationships: [
+          {
+            foreignKeyName: 'tutor_messages_conversation_id_fkey';
+            columns: ['conversation_id'];
+            isOneToOne: false;
+            referencedRelation: 'tutor_conversations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -208,6 +313,19 @@ export interface Database {
           expected_answer: string | null;
           solution_steps_markdown: string;
           grading_rubric: unknown;
+        }[];
+      };
+      append_tutor_student_message: {
+        Args: { p_conversation_id: string; p_content_text: string };
+        Returns: {
+          id: string;
+          conversation_id: string;
+          sender: 'student';
+          modality: 'text';
+          content_text: string;
+          formula_latex: string | null;
+          sequence_number: number;
+          created_at: string;
         }[];
       };
     };

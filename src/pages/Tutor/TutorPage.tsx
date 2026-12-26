@@ -1,207 +1,524 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { AlertCircle, LoaderCircle, MessageSquarePlus, Send } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
-import { Camera, Mic, Send, RotateCcw } from 'lucide-react';
+import { ChatBubble } from '../../components/common/ChatBubble';
 import { Badge } from '../../components/ui/Badge';
 import { Button, LinkButton } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
-import { ChatBubble } from '../../components/common/ChatBubble';
+import { useAuth } from '../../contexts/AuthContext';
 import {
-  INITIAL_TUTOR_MESSAGES,
   QUICK_PROMPT_CHIPS,
   SIDEBAR_EXAMPLES,
   TUTOR_GUIDE_STEPS,
-  buildDemoTutorReply,
-  type TutorMessage,
+  appendTutorStudentMessage,
+  createTutorConversation,
+  getTutorConversations,
+  getTutorMessages,
+  type TutorConversation,
+  type TutorHistoryMessage,
 } from '../../features/voice-tutor';
 
 interface TutorLocationState {
   initialPrompt?: string;
 }
 
-/** Interface du tuteur IA Sprint 2 avec conversation de démonstration interactive. */
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Une erreur inattendue est survenue.';
+}
+
+function formatActivityDate(value: string): string {
+  return new Intl.DateTimeFormat('fr-FR', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+  }).format(new Date(value));
+}
+
+function getMessageText(message: TutorHistoryMessage): string {
+  if (message.content_text) return message.content_text;
+  if (message.audio_url) return 'Message vocal sauvegardé.';
+  if (message.attachment_url) return 'Pièce jointe sauvegardée.';
+  return 'Message sans contenu textuel.';
+}
+
 export function TutorPage() {
+  const { user, loading: authLoading } = useAuth();
   const location = useLocation();
-  const [messages, setMessages] = useState<TutorMessage[]>(INITIAL_TUTOR_MESSAGES);
+  const locationState = location.state as TutorLocationState | null;
+  const initialPrompt = locationState?.initialPrompt ?? '';
+  const startFreshFromPrompt = useRef(false);
+  const [conversations, setConversations] = useState<TutorConversation[]>([]);
+  const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<TutorHistoryMessage[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [messagesLoading, setMessagesLoading] = useState(false);
+  const [creatingConversation, setCreatingConversation] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [messagesError, setMessagesError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [input, setInput] = useState('');
-  const threadEndRef = useRef<HTMLDivElement | null>(null);
+  const [historyReloadKey, setHistoryReloadKey] = useState(0);
+  const [messagesReloadKey, setMessagesReloadKey] = useState(0);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const studentId = user?.id ?? null;
 
   useEffect(() => {
-    const state = location.state as TutorLocationState | null;
-    if (state?.initialPrompt) {
-      setInput(state.initialPrompt);
+    if (!initialPrompt) return;
+    startFreshFromPrompt.current = true;
+    setSelectedConversationId(null);
+    setInput(initialPrompt);
+  }, [initialPrompt]);
+
+  useEffect(() => {
+    if (authLoading) return;
+
+    if (!studentId) {
+      setConversations([]);
+      setSelectedConversationId(null);
+      setHistoryError(null);
+      setHistoryLoading(false);
+      return;
     }
-  }, [location.state]);
+
+    let active = true;
+    setHistoryLoading(true);
+    setHistoryError(null);
+
+    getTutorConversations(studentId)
+      .then((rows) => {
+        if (!active) return;
+        setConversations(rows);
+        if (startFreshFromPrompt.current) {
+          startFreshFromPrompt.current = false;
+          setSelectedConversationId(null);
+        } else {
+          setSelectedConversationId((currentId) =>
+            rows.some((conversation) => conversation.id === currentId)
+              ? currentId
+              : (rows[0]?.id ?? null),
+          );
+        }
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setConversations([]);
+        setSelectedConversationId(null);
+        setHistoryError(getErrorMessage(error));
+      })
+      .finally(() => {
+        if (active) setHistoryLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [authLoading, historyReloadKey, studentId]);
+
+  const selectedConversation =
+    conversations.find(
+      (conversation) =>
+        conversation.id === selectedConversationId && conversation.student_id === studentId,
+    ) ?? null;
 
   useEffect(() => {
-    threadEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (!selectedConversationId || !studentId) {
+      setMessages([]);
+      setMessagesError(null);
+      setMessagesLoading(false);
+      return;
+    }
+
+    let active = true;
+    setMessages([]);
+    setMessagesLoading(true);
+    setMessagesError(null);
+
+    getTutorMessages(selectedConversationId)
+      .then((rows) => {
+        if (active) setMessages(rows);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setMessages([]);
+        setMessagesError(getErrorMessage(error));
+      })
+      .finally(() => {
+        if (active) setMessagesLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [messagesReloadKey, selectedConversationId, studentId]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const sendMessage = (rawText: string) => {
-    const trimmed = rawText.trim();
-    if (!trimmed) return;
+  const handleStartConversation = async () => {
+    if (!studentId) return;
 
-    const userMsg: TutorMessage = {
-      id: `user-${Date.now()}`,
-      sender: 'user',
-      text: trimmed,
-    };
-    const replyMsg = buildDemoTutorReply(trimmed);
-    setMessages((prev) => [...prev, userMsg, replyMsg]);
-    setInput('');
+    setCreatingConversation(true);
+    setActionError(null);
+    try {
+      const conversation = await createTutorConversation(studentId);
+      setConversations((current) => [conversation, ...current]);
+      startFreshFromPrompt.current = false;
+      setSelectedConversationId(conversation.id);
+      setInput('');
+    } catch (error: unknown) {
+      setActionError(getErrorMessage(error));
+    } finally {
+      setCreatingConversation(false);
+    }
   };
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    sendMessage(input);
+  const handleSelectConversation = (conversationId: string) => {
+    startFreshFromPrompt.current = false;
+    setActionError(null);
+    setSelectedConversationId(conversationId);
   };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const content = input.trim();
+    if (!studentId || !content || sending || creatingConversation || messagesLoading) return;
+
+    setSending(true);
+    setActionError(null);
+
+    let newlyCreatedConversationId: string | null = null;
+    try {
+      let conversation = selectedConversation;
+      if (!conversation) {
+        const createdConversation = await createTutorConversation(studentId);
+        conversation = createdConversation;
+        newlyCreatedConversationId = createdConversation.id;
+        setConversations((current) => [createdConversation, ...current]);
+        startFreshFromPrompt.current = false;
+      }
+
+      const conversationId = conversation.id;
+      const savedMessage = await appendTutorStudentMessage(conversationId, content);
+      setSelectedConversationId(conversationId);
+      setMessages((current) => [...current, savedMessage]);
+      setConversations((current) =>
+        current
+          .map((item) =>
+            item.id === conversationId
+              ? {
+                  ...item,
+                  title: item.title === 'Nouvelle discussion' ? content.slice(0, 80) : item.title,
+                  last_message_at: savedMessage.created_at,
+                }
+              : item,
+          )
+          .sort(
+            (left, right) =>
+              new Date(right.last_message_at).getTime() - new Date(left.last_message_at).getTime(),
+          ),
+      );
+      setInput('');
+    } catch (error: unknown) {
+      if (newlyCreatedConversationId) {
+        setSelectedConversationId(newlyCreatedConversationId);
+      }
+      setActionError(getErrorMessage(error));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const retryHistory = () => setHistoryReloadKey((current) => current + 1);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-            Tuteur IA
-          </h1>
-          <p className="mt-1 text-sm text-muted sm:text-base">
-            Pose ta question de mathématiques et suis le raisonnement pas à pas.
+          <div className="mb-2 flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-ink sm:text-3xl">Tuteur IA</h1>
+            <Badge variant="soft">Historique activé</Badge>
+          </div>
+          <p className="max-w-2xl text-sm leading-relaxed text-muted">
+            Retrouve tes échanges et reprends une conversation à tout moment.
           </p>
         </div>
-        <Button type="button" variant="outline" onClick={() => setMessages(INITIAL_TUTOR_MESSAGES)}>
-          <RotateCcw size={16} /> Réinitialiser la démo
-        </Button>
-      </div>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        {/* Colonne principale : conversation */}
-        <Card
-          variant="highlight"
-          className="flex flex-col justify-between p-4 sm:p-6 lg:col-span-2"
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => void handleStartConversation()}
+          disabled={!studentId || creatingConversation || sending}
         >
-          <div>
-            {/* En-tête du tuteur */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-200/80 pb-4">
-              <div>
-                <p className="font-display text-base font-bold text-ink">Ton tuteur MathsPilot</p>
-                <p className="text-xs text-muted">
-                  En ligne · il répond en guidant ton raisonnement
+          {creatingConversation ? (
+            <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
+          )}
+          Nouvelle conversation
+        </Button>
+      </header>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <Card className="flex min-h-[34rem] flex-col gap-4 p-4 sm:p-6">
+          <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <div className="min-w-0">
+              <h2 className="truncate font-semibold text-ink">
+                {selectedConversation?.title ?? 'Nouvelle discussion'}
+              </h2>
+              <p className="text-xs text-muted">
+                {selectedConversation
+                  ? 'Conversation sauvegardée'
+                  : 'Commence une nouvelle conversation'}
+              </p>
+            </div>
+            <Badge variant="neutral">Texte</Badge>
+          </div>
+
+          <div
+            className="flex-1 space-y-4 overflow-y-auto py-2"
+            aria-live="polite"
+            aria-busy={historyLoading || messagesLoading}
+          >
+            {historyLoading ? (
+              <div className="flex min-h-56 items-center justify-center gap-2 text-sm text-muted">
+                <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden="true" />
+                Chargement de ton historique…
+              </div>
+            ) : historyError ? (
+              <div className="mx-auto flex max-w-lg flex-col items-center gap-3 py-12 text-center">
+                <AlertCircle className="h-7 w-7 text-rose-600" aria-hidden="true" />
+                <p className="text-sm text-rose-700" role="alert">
+                  {historyError}
+                </p>
+                <Button type="button" variant="outline" onClick={retryHistory}>
+                  Réessayer
+                </Button>
+              </div>
+            ) : !studentId ? (
+              <div className="mx-auto max-w-md py-12 text-center">
+                <p className="text-sm text-muted">Connecte-toi pour consulter ton historique.</p>
+                <LinkButton to="/connexion" className="mt-4">
+                  Se connecter
+                </LinkButton>
+              </div>
+            ) : messagesLoading ? (
+              <div className="flex min-h-56 items-center justify-center gap-2 text-sm text-muted">
+                <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden="true" />
+                Chargement de la conversation…
+              </div>
+            ) : messagesError ? (
+              <div className="mx-auto flex max-w-lg flex-col items-center gap-3 py-12 text-center">
+                <AlertCircle className="h-7 w-7 text-rose-600" aria-hidden="true" />
+                <p className="text-sm text-rose-700" role="alert">
+                  {messagesError}
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setMessagesReloadKey((current) => current + 1)}
+                >
+                  Réessayer
+                </Button>
+              </div>
+            ) : messages.length > 0 ? (
+              messages.map((message) =>
+                message.sender === 'system' ? (
+                  <p key={message.id} className="text-center text-xs text-muted">
+                    {getMessageText(message)}
+                  </p>
+                ) : (
+                  <ChatBubble
+                    key={message.id}
+                    sender={message.sender === 'student' ? 'user' : 'tutor'}
+                    text={getMessageText(message)}
+                    formula={message.formula_latex ?? undefined}
+                  />
+                ),
+              )
+            ) : (
+              <div className="mx-auto flex min-h-56 max-w-md flex-col items-center justify-center gap-3 text-center">
+                <div className="rounded-full bg-brand-50 p-3 text-brand-700">
+                  <MessageSquarePlus className="h-6 w-6" aria-hidden="true" />
+                </div>
+                <p className="font-semibold text-ink">
+                  {selectedConversation
+                    ? 'Cette conversation est encore vide.'
+                    : 'Aucune conversation sélectionnée.'}
+                </p>
+                <p className="text-sm leading-relaxed text-muted">
+                  Écris ta question ci-dessous ; elle sera conservée dans ton historique.
                 </p>
               </div>
-              <Badge variant="soft">Prototype Sprint 2</Badge>
-            </div>
-
-            {/* Fil de messages */}
-            <div className="mt-4 max-h-[420px] space-y-3 overflow-y-auto pr-1">
-              <div className="text-center">
-                <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-muted">
-                  Aujourd&apos;hui
-                </span>
-              </div>
-
-              {messages.map((msg) => (
-                <ChatBubble
-                  key={msg.id}
-                  sender={msg.sender}
-                  text={msg.text}
-                  formula={msg.formula}
-                />
-              ))}
-              <div ref={threadEndRef} />
-            </div>
+            )}
+            <div ref={messagesEndRef} />
           </div>
 
-          {/* Zone de saisie + chips */}
-          <div className="mt-5 border-t border-brand-200/80 pt-4">
-            <div className="mb-3 flex flex-wrap gap-2">
-              {QUICK_PROMPT_CHIPS.map((chip) => (
-                <button
-                  key={chip}
-                  type="button"
-                  onClick={() => sendMessage(chip)}
-                  className="rounded-full border border-brand-200 bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-100"
-                >
-                  {chip}
-                </button>
-              ))}
-            </div>
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-900">
+            Le moteur de génération IA n’est pas encore connecté. Tes messages sont sauvegardés,
+            mais aucune réponse automatique n’est générée pour le moment.
+          </div>
 
-            <form onSubmit={handleSubmit} className="flex flex-col gap-2 sm:flex-row">
-              <input
-                type="text"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Écris ta question ou ton calcul…"
-                aria-label="Écris ta question ou ton calcul"
-                className="h-11 flex-1 rounded-lg border border-slate-200 bg-white px-4 text-sm text-ink placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
-              />
-              <Button type="submit" disabled={!input.trim()} className="shrink-0">
-                <Send size={16} /> Envoyer
-              </Button>
-            </form>
-
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Badge variant="neutral">
-                <Mic size={13} /> Mode vocal · bientôt
-              </Badge>
-              <Badge variant="neutral">
-                <Camera size={13} /> Mode hybride (photo) · bientôt
-              </Badge>
-            </div>
-
-            <p className="mt-3 text-xs text-muted">
-              Sprint 2 : interface de démonstration. Les réponses sont simulées localement — le
-              véritable moteur IA arrive au sprint suivant, et aucune saisie n&apos;est envoyée ni
-              conservée.
+          {actionError && (
+            <p className="text-sm text-rose-700" role="alert">
+              {actionError}
             </p>
-          </div>
+          )}
+
+          <form onSubmit={(event) => void handleSubmit(event)} className="flex items-end gap-2">
+            <label className="sr-only" htmlFor="tutor-message">
+              Ton message
+            </label>
+            <textarea
+              id="tutor-message"
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
+              placeholder="Écris ta question de mathématiques…"
+              rows={2}
+              maxLength={4000}
+              className="min-h-[2.75rem] flex-1 resize-y rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20"
+              disabled={
+                !studentId || sending || creatingConversation || historyLoading || messagesLoading
+              }
+            />
+            <Button
+              type="submit"
+              className="shrink-0 px-3 sm:px-4"
+              disabled={
+                !studentId ||
+                !input.trim() ||
+                sending ||
+                creatingConversation ||
+                historyLoading ||
+                messagesLoading
+              }
+              aria-label="Enregistrer le message"
+            >
+              {sending ? (
+                <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Send className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">{sending ? 'Envoi…' : 'Envoyer'}</span>
+            </Button>
+          </form>
+          <p className="-mt-2 text-xs text-muted">
+            Entrée pour envoyer · Maj + Entrée pour aller à la ligne
+          </p>
         </Card>
 
-        {/* Barre latérale droite */}
-        <div className="flex flex-col gap-6">
-          <Card variant="highlight">
-            <h2 className="font-display text-base font-bold text-ink">
-              Comment le tuteur t&apos;aide
-            </h2>
-            <div className="mt-4 space-y-4">
-              {TUTOR_GUIDE_STEPS.map((step) => (
-                <div key={step.number} className="flex items-start gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 font-display text-xs font-bold text-white">
-                    {step.number}
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold text-ink">{step.title}</p>
-                    <p className="text-xs text-muted">{step.text}</p>
-                  </div>
-                </div>
-              ))}
+        <aside className="space-y-5">
+          <Card className="p-4 sm:p-5">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="font-semibold text-ink">Historique</h2>
+              <Button
+                type="button"
+                variant="soft"
+                className="min-h-9 px-3 py-1.5 text-xs"
+                onClick={() => void handleStartConversation()}
+                disabled={!studentId || creatingConversation || sending}
+              >
+                <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
+                Nouveau
+              </Button>
             </div>
+
+            {historyLoading ? (
+              <p className="flex items-center gap-2 py-5 text-sm text-muted">
+                <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+                Chargement…
+              </p>
+            ) : historyError ? (
+              <div className="space-y-2 py-2">
+                <p className="text-sm text-rose-700" role="alert">
+                  {historyError}
+                </p>
+                <Button type="button" variant="outline" className="w-full" onClick={retryHistory}>
+                  Réessayer
+                </Button>
+              </div>
+            ) : conversations.length === 0 ? (
+              <p className="py-3 text-sm leading-relaxed text-muted">
+                Aucune conversation pour le moment. Démarre-en une pour conserver tes échanges.
+              </p>
+            ) : (
+              <ul className="max-h-[26rem] space-y-1 overflow-y-auto">
+                {conversations.map((conversation) => (
+                  <li key={conversation.id}>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectConversation(conversation.id)}
+                      disabled={sending || creatingConversation}
+                      aria-current={selectedConversationId === conversation.id ? 'true' : undefined}
+                      className={`w-full rounded-lg px-3 py-2.5 text-left transition hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
+                        selectedConversationId === conversation.id
+                          ? 'bg-brand-50 ring-1 ring-brand-200'
+                          : ''
+                      }`}
+                    >
+                      <span className="block truncate text-sm font-medium text-ink">
+                        {conversation.title}
+                      </span>
+                      <span className="mt-1 block text-xs text-muted">
+                        {formatActivityDate(conversation.last_message_at)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Card>
 
-          <Card>
-            <h2 className="font-display text-base font-bold text-ink">Exemples à essayer</h2>
-            <div className="mt-3 flex flex-col gap-2">
+          <Card className="p-4 sm:p-5">
+            <h2 className="mb-3 font-semibold text-ink">Exemples de questions</h2>
+            <div className="space-y-2">
               {SIDEBAR_EXAMPLES.map((example) => (
                 <button
                   key={example}
                   type="button"
-                  onClick={() => sendMessage(example)}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-xs font-medium text-ink transition hover:border-brand-600 hover:bg-brand-50"
+                  onClick={() => setInput(example)}
+                  className="block w-full rounded-lg bg-surface-subtle px-3 py-2 text-left text-sm text-ink transition hover:bg-brand-50"
                 >
                   {example}
                 </button>
               ))}
             </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {QUICK_PROMPT_CHIPS.map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  onClick={() => setInput(prompt)}
+                  className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-muted transition hover:border-brand-300 hover:text-brand-700"
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
           </Card>
 
-          <Card>
-            <h2 className="font-display text-base font-bold text-ink">Ton objectif du jour</h2>
-            <p className="mt-1 text-sm text-muted">
-              15 min pour terminer « Équations du premier degré » et réussir le quiz.
-            </p>
-            <LinkButton to="/apprendre" variant="outline" className="mt-4 w-full">
-              Aller à l&apos;apprentissage
-            </LinkButton>
+          <Card className="p-4 sm:p-5">
+            <h2 className="mb-4 font-semibold text-ink">Comment ça marche</h2>
+            <ol className="space-y-4">
+              {TUTOR_GUIDE_STEPS.map((step) => (
+                <li key={step.number} className="flex gap-3">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">
+                    {step.number}
+                  </span>
+                  <div>
+                    <p className="text-sm font-semibold text-ink">{step.title}</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-muted">{step.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
           </Card>
-        </div>
+        </aside>
       </div>
     </div>
   );

@@ -1,8 +1,9 @@
 export * from './types';
+export { QUICK_PROMPT_CHIPS, SIDEBAR_EXAMPLES, TUTOR_GUIDE_STEPS } from './data';
 export {
-  INITIAL_TUTOR_MESSAGES,
-  QUICK_PROMPT_CHIPS,
-  SIDEBAR_EXAMPLES,
-  TUTOR_GUIDE_STEPS,
-  buildDemoTutorReply,
-} from './data';
+  appendTutorStudentMessage,
+  createTutorConversation,
+  getTutorConversations,
+  getTutorMessages,
+} from './tutorHistoryService';
+export type { TutorConversation, TutorHistoryMessage } from './tutorHistoryService';

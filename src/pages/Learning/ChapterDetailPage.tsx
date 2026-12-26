@@ -29,13 +29,20 @@ import {
 
 type ActiveTab = 'cours' | 'exercices';
 
+function getLoadErrorMessage(cause: unknown, fallback: string): string {
+  return cause instanceof Error ? cause.message : fallback;
+}
+
 export function ChapterDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const [chapter, setChapter] = useState<LearningChapter | null>(null);
   const [lessons, setLessons] = useState<LearningLesson[]>([]);
   const [exercises, setExercises] = useState<LearningExercise[]>([]);
+  const [lessonsError, setLessonsError] = useState<string | null>(null);
+  const [exercisesError, setExercisesError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [activeTab, setActiveTab] = useState<ActiveTab>('cours');
 
   const [solutions, setSolutions] = useState<Record<string, ExerciseSolution>>({});
@@ -52,6 +59,10 @@ export function ChapterDetailPage() {
     let active = true;
     setLoading(true);
     setError(null);
+    setLessons([]);
+    setExercises([]);
+    setLessonsError(null);
+    setExercisesError(null);
     setSolutions({});
     setSolutionErrors({});
 
@@ -64,22 +75,36 @@ export function ChapterDetailPage() {
         }
         setChapter(found);
 
-        const [loadedLessons, loadedExercises] = await Promise.all([
-          getLessonsByChapterId(found.id).catch(() => []),
-          getExercisesByChapterId(found.id).catch(() => []),
+        const [lessonsResult, exercisesResult] = await Promise.allSettled([
+          getLessonsByChapterId(found.id),
+          getExercisesByChapterId(found.id),
         ]);
 
         if (!active) return;
-        setLessons(loadedLessons);
-        setExercises(loadedExercises);
+        if (lessonsResult.status === 'fulfilled') {
+          setLessons(lessonsResult.value);
+        } else {
+          setLessonsError(
+            getLoadErrorMessage(
+              lessonsResult.reason,
+              'Impossible de charger les notions de ce chapitre.',
+            ),
+          );
+        }
+        if (exercisesResult.status === 'fulfilled') {
+          setExercises(exercisesResult.value);
+        } else {
+          setExercisesError(
+            getLoadErrorMessage(
+              exercisesResult.reason,
+              'Impossible de charger les exercices de ce chapitre.',
+            ),
+          );
+        }
       })
       .catch((cause: unknown) => {
         if (active) {
-          setError(
-            cause instanceof Error
-              ? cause.message
-              : 'Impossible de charger les données de ce chapitre.',
-          );
+          setError(getLoadErrorMessage(cause, 'Impossible de charger les données de ce chapitre.'));
         }
       })
       .finally(() => {
@@ -89,7 +114,7 @@ export function ChapterDetailPage() {
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [slug, reloadKey]);
 
   const handleToggleSolution = async (exerciseId: string) => {
     if (solutions[exerciseId]) {
@@ -206,12 +231,23 @@ export function ChapterDetailPage() {
       {/* Contenu de l'onglet Cours */}
       {activeTab === 'cours' && (
         <div className="mt-6 space-y-6">
-          {lessons.length === 0 ? (
+          {lessonsError ? (
+            <div role="alert">
+              <Card className="space-y-3">
+                <h2 className="font-display text-lg font-bold text-ink">
+                  Impossible de charger les notions
+                </h2>
+                <p className="text-sm text-red-700">{lessonsError}</p>
+                <Button type="button" onClick={() => setReloadKey((current) => current + 1)}>
+                  Réessayer
+                </Button>
+              </Card>
+            </div>
+          ) : lessons.length === 0 ? (
             <Card className="py-10 text-center">
-              <h2 className="font-display text-lg font-bold text-ink">Contenu non encore publié</h2>
+              <h2 className="font-display text-lg font-bold text-ink">Aucune notion accessible</h2>
               <p className="mt-2 text-sm text-muted">
-                Les notions de ce chapitre sont en cours de validation pédagogique et ne sont pas
-                encore accessibles aux élèves.
+                Aucune notion accessible n’est disponible pour ce chapitre.
               </p>
             </Card>
           ) : (
@@ -290,14 +326,23 @@ export function ChapterDetailPage() {
       {/* Contenu de l'onglet Exercices */}
       {activeTab === 'exercices' && (
         <div className="mt-6 space-y-6">
-          {exercises.length === 0 ? (
+          {exercisesError ? (
+            <div role="alert">
+              <Card className="space-y-3">
+                <h2 className="font-display text-lg font-bold text-ink">
+                  Impossible de charger les exercices
+                </h2>
+                <p className="text-sm text-red-700">{exercisesError}</p>
+                <Button type="button" onClick={() => setReloadKey((current) => current + 1)}>
+                  Réessayer
+                </Button>
+              </Card>
+            </div>
+          ) : exercises.length === 0 ? (
             <Card className="py-10 text-center">
-              <h2 className="font-display text-lg font-bold text-ink">
-                Exercices non encore publiés
-              </h2>
+              <h2 className="font-display text-lg font-bold text-ink">Aucun exercice accessible</h2>
               <p className="mt-2 text-sm text-muted">
-                Les exercices de ce chapitre sont en cours de validation pédagogique et ne sont pas
-                encore accessibles aux élèves.
+                Aucun exercice accessible n’est disponible pour ce chapitre.
               </p>
             </Card>
           ) : (
