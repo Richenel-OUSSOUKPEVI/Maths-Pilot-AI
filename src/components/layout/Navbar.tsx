@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Menu, X, LogIn } from 'lucide-react';
+import { Menu, X, LogIn, LogOut, UserRound } from 'lucide-react';
 import { Logo } from '../common/Logo';
-import { LinkButton } from '../ui/Button';
+import { Button, LinkButton } from '../ui/Button';
+import { useAuth } from '../../contexts';
 
 const links = [
   { to: '/', label: 'Accueil' },
@@ -28,7 +29,16 @@ function getContextualCta(pathname: string): { to: string; label: string } {
 export function Navbar() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+  const { user, signOut, loading } = useAuth();
   const cta = getContextualCta(pathname);
+
+  const handleSignOut = async () => {
+    const result = await signOut();
+    if (result.ok) {
+      setOpen(false);
+      window.location.assign('/');
+    }
+  };
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `rounded-lg px-3 py-2 text-sm font-semibold transition ${
@@ -49,9 +59,20 @@ export function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
-          <LinkButton to="/connexion" variant="outline">
-            <LogIn size={16} /> Connexion
-          </LinkButton>
+          {user ? (
+            <>
+              <LinkButton to="/profil" variant="outline">
+                <UserRound size={16} /> Mon profil
+              </LinkButton>
+              <Button type="button" variant="outline" onClick={handleSignOut} disabled={loading}>
+                <LogOut size={16} /> Déconnexion
+              </Button>
+            </>
+          ) : (
+            <LinkButton to="/connexion" variant="outline">
+              <LogIn size={16} /> Connexion
+            </LinkButton>
+          )}
           <LinkButton to={cta.to}>{cta.label}</LinkButton>
         </div>
 
@@ -83,14 +104,36 @@ export function Navbar() {
             </NavLink>
           ))}
           <div className="mt-2 flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row">
-            <LinkButton
-              to="/connexion"
-              variant="outline"
-              className="w-full sm:w-auto"
-              onClick={() => setOpen(false)}
-            >
-              <LogIn size={16} /> Connexion
-            </LinkButton>
+            {user ? (
+              <>
+                <LinkButton
+                  to="/profil"
+                  variant="outline"
+                  className="w-full sm:w-auto"
+                  onClick={() => setOpen(false)}
+                >
+                  <UserRound size={16} /> Mon profil
+                </LinkButton>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full sm:w-auto"
+                  onClick={handleSignOut}
+                  disabled={loading}
+                >
+                  <LogOut size={16} /> Déconnexion
+                </Button>
+              </>
+            ) : (
+              <LinkButton
+                to="/connexion"
+                variant="outline"
+                className="w-full sm:w-auto"
+                onClick={() => setOpen(false)}
+              >
+                <LogIn size={16} /> Connexion
+              </LinkButton>
+            )}
             <LinkButton to={cta.to} className="w-full sm:w-auto" onClick={() => setOpen(false)}>
               {cta.label}
             </LinkButton>

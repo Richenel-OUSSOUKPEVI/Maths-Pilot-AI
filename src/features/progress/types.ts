@@ -15,11 +15,8 @@ export interface TopicProgress {
 }
 
 export interface DashboardSnapshot {
-  studentName: string;
   overallProgress: number;
   streakDays: number;
-  dailyGoalMinutes: number;
-  dailyGoalDescription: string;
   recentActivities: RecentActivity[];
   topicProgress: TopicProgress[];
   recommendedLesson: {

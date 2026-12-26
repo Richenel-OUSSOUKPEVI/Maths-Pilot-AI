@@ -6,19 +6,17 @@ import { ProgressBar } from '../../components/ui/ProgressBar';
 import { MathIconBadge } from '../../components/common/MathIconBadge';
 import { StreakIndicator } from '../../components/common/StreakIndicator';
 import { demoDashboardData } from '../../features/progress';
+import { useProfile } from '../../contexts';
 
 /** Tableau de bord élève Sprint 2 (données de démonstration). */
 export function DashboardPage() {
-  const {
-    studentName,
-    overallProgress,
-    streakDays,
-    dailyGoalMinutes,
-    dailyGoalDescription,
-    recentActivities,
-    topicProgress,
-    recommendedLesson,
-  } = demoDashboardData;
+  const { profile } = useProfile();
+  const { overallProgress, streakDays, recentActivities, topicProgress, recommendedLesson } =
+    demoDashboardData;
+  const profileName = profile?.display_name?.trim();
+  const fullName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ').trim();
+  const nameCandidate = profileName || fullName;
+  const displayName = nameCandidate.toLocaleLowerCase('fr') === 'à renseigner' ? '' : nameCandidate;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
@@ -26,16 +24,25 @@ export function DashboardPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-            Bonjour, {studentName}
+            {displayName
+              ? `Bonjour, ${displayName} ! Ravi de vous retrouver.`
+              : 'Bonjour ! Ravi de vous retrouver.'}
           </h1>
           <p className="mt-1 text-sm text-muted sm:text-base">
-            Voici où tu en es en mathématiques cette semaine. Exemple de tableau de bord du Sprint
-            2.
+            {profile?.school_level?.name && profile.school_year
+              ? `${profile.school_level.name} · Année scolaire ${profile.school_year}`
+              : 'Voici ton espace personnel MathsPilot AI.'}
+            {profile?.school_name ? ` · ${profile.school_name}` : ''}
           </p>
         </div>
-        <LinkButton to="/tuteur" className="w-full shrink-0 sm:w-auto">
-          Poser une question au tuteur
-        </LinkButton>
+        <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+          <LinkButton to="/profil" variant="outline" className="w-full sm:w-auto">
+            Modifier mon profil
+          </LinkButton>
+          <LinkButton to="/tuteur" className="w-full sm:w-auto">
+            Poser une question au tuteur
+          </LinkButton>
+        </div>
       </div>
 
       {/* KPIs */}
@@ -68,8 +75,10 @@ export function DashboardPage() {
             <p className="text-xs font-semibold uppercase tracking-wider text-muted">
               OBJECTIF DU JOUR
             </p>
-            <p className="mt-2 font-display text-3xl font-bold text-ink">{dailyGoalMinutes} min</p>
-            <p className="mt-1 text-sm text-muted">{dailyGoalDescription}</p>
+            <p className="mt-2 font-display text-3xl font-bold text-ink">
+              {profile ? `${profile.daily_goal_minutes} min` : '—'}
+            </p>
+            <p className="mt-1 text-sm text-muted">Temps quotidien choisi pour tes révisions.</p>
           </div>
           <LinkButton to="/apprendre" variant="soft" className="w-full sm:w-fit">
             Continuer <ArrowRight size={15} />

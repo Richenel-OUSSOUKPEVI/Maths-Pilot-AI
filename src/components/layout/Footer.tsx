@@ -9,14 +9,14 @@ export function Footer() {
         <div className="flex flex-col gap-2">
           <Logo />
           <p className="text-xs text-muted">
-            Interface de démonstration Sprint 2 : aucun compte réel, aucun moteur IA et aucun
-            contenu vocal actif pour l&apos;instant.
+            Interface authentifiée par Supabase Auth : aucune donnée de mot de passe n&apos;est
+            stockée dans les tables métier.
           </p>
         </div>
         <div className="flex flex-col items-start gap-2 md:items-end">
           <ConnectionBadge />
           <p className="text-xs text-muted">
-            © {new Date().getFullYear()} MathsPilot AI — Prototype Sprint 2.
+            © {new Date().getFullYear()} MathsPilot AI — Sprint 3.
           </p>
         </div>
       </div>

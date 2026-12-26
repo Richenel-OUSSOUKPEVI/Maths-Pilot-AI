@@ -2,11 +2,8 @@ import type { DashboardSnapshot } from './types';
 
 /** Données de démonstration Sprint 2 pour le tableau de bord élève. */
 export const demoDashboardData: DashboardSnapshot = {
-  studentName: 'Aïcha',
   overallProgress: 68,
   streakDays: 6,
-  dailyGoalMinutes: 15,
-  dailyGoalDescription: 'Terminer le chapitre « Équations » et réussir le quiz.',
   recentActivities: [
     {
       id: 'act-1',

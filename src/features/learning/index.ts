@@ -1,2 +1,4 @@
 export * from './types';
-export { CHAPTER_CATEGORIES, demoChapters, normalizeSearchText } from './data';
+export { getGradeThreeMathChapters, getGradeThreeChapterBySlug } from './chapterService';
+export { getLessonsByChapterId } from './lessonService';
+export { CHAPTER_CATEGORIES, normalizeSearchText } from './data';

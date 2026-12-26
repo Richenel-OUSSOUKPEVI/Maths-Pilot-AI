@@ -22,6 +22,9 @@ function mapAuthError(rawMessage: string): string {
   if (msg.includes('network') || msg.includes('fetch')) {
     return 'Erreur réseau. Vérifiez votre connexion Internet et réessayez.';
   }
+  if (msg.includes('invalid or expired') || msg.includes('expired') || msg.includes('otp')) {
+    return 'Le lien de réinitialisation est invalide ou a expiré.';
+  }
   return rawMessage;
 }
 
