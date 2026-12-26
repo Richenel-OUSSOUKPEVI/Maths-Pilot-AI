@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Menu, X, LogIn, LogOut, UserRound } from 'lucide-react';
+import { Menu, X, LogIn, LogOut, UserRound, Moon, Sun } from 'lucide-react';
 import { Logo } from '../common/Logo';
 import { Button, LinkButton } from '../ui/Button';
-import { useAuth } from '../../contexts';
+import { useAuth, useTheme } from '../../contexts';
 
 const links = [
   { to: '/', label: 'Accueil' },
@@ -23,6 +23,32 @@ function getContextualCta(pathname: string): { to: string; label: string } {
     default:
       return { to: '/tableau-de-bord', label: 'Commencer' };
   }
+}
+
+function ThemeToggleButton({ compact = false }: { compact?: boolean }) {
+  const { theme, toggleTheme } = useTheme();
+  const nextMode = theme === 'night' ? 'ensoleillé' : 'nocturne';
+  const label = `Passer au mode ${nextMode}`;
+
+  return (
+    <button
+      type="button"
+      className={`inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 text-ink transition hover:bg-surface-subtle ${
+        compact ? 'w-11 px-0' : 'text-sm font-semibold'
+      }`}
+      aria-label={label}
+      aria-pressed={theme === 'night'}
+      title={label}
+      onClick={toggleTheme}
+    >
+      {theme === 'night' ? (
+        <Sun size={18} aria-hidden="true" />
+      ) : (
+        <Moon size={18} aria-hidden="true" />
+      )}
+      {!compact && <span>{label}</span>}
+    </button>
+  );
 }
 
 /** Barre de navigation principale responsive avec lien actif et CTA contextuel. */
@@ -59,6 +85,7 @@ export function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
+          <ThemeToggleButton />
           {user ? (
             <>
               <LinkButton to="/profil" variant="outline">
@@ -76,15 +103,18 @@ export function Navbar() {
           <LinkButton to={cta.to}>{cta.label}</LinkButton>
         </div>
 
-        <button
-          type="button"
-          className="flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-ink hover:bg-surface-subtle lg:hidden"
-          aria-label={open ? 'Fermer le menu' : 'Ouvrir le menu'}
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-        >
-          {open ? <X size={20} /> : <Menu size={20} />}
-        </button>
+        <div className="flex items-center gap-2 lg:hidden">
+          <ThemeToggleButton compact />
+          <button
+            type="button"
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-ink hover:bg-surface-subtle"
+            aria-label={open ? 'Fermer le menu' : 'Ouvrir le menu'}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
       </div>
 
       {open && (

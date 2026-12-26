@@ -69,7 +69,143 @@ const steps = [
 /** Page d'accueil du MVP Maths-Pilot-AI. */
 export function HomePage() {
   return (
-    <div className="bg-white">
+    <div className="home-page">
+      <div className="home-math-background" aria-hidden="true">
+        <svg
+          className="home-math-background__motif home-math-background__solids home-math-background__float"
+          viewBox="0 0 360 290"
+          focusable="false"
+        >
+          <g fill="none" stroke="#438f80" strokeWidth="4" strokeLinejoin="round">
+            <path d="M42 72 91 43l51 29v60l-51 30-49-30Z" fill="#d6eee8" fillOpacity=".55" />
+            <path d="m42 72 50 29 50-29M92 101v61" />
+            <path
+              d="M219 43a52 52 0 1 0 0 104 52 52 0 0 0 0-104Z"
+              fill="#fff0c9"
+              fillOpacity=".55"
+              stroke="#d7a94d"
+            />
+            <ellipse cx="219" cy="95" rx="52" ry="20" stroke="#d7a94d" />
+            <ellipse cx="219" cy="95" rx="24" ry="52" stroke="#d7a94d" />
+            <path d="m51 222 36-54 37 54-37 31Z" fill="#e5e9fa" fillOpacity=".6" stroke="#7089c2" />
+            <path d="m87 168 38 54M124 222l-37 31" stroke="#7089c2" />
+            <path
+              d="M200 185h60v60h-60zM200 185c0-14 13-25 30-25s30 11 30 25M200 245c0 14 13 25 30 25s30-11 30-25"
+              fill="#e5e9fa"
+              fillOpacity=".4"
+              stroke="#7089c2"
+            />
+          </g>
+          <g
+            fill="#547e76"
+            fontFamily="sans-serif"
+            fontSize="13"
+            fontWeight="700"
+            textAnchor="middle"
+          >
+            <text x="91" y="184">
+              CUBE
+            </text>
+            <text x="219" y="164">
+              SPHÈRE
+            </text>
+            <text x="87" y="277">
+              PRISME
+            </text>
+            <text x="230" y="286">
+              CYLINDRE
+            </text>
+          </g>
+        </svg>
+
+        <svg
+          className="home-math-background__motif home-math-background__pythagoras home-math-background__float home-math-background__float--slow"
+          viewBox="0 0 480 350"
+          focusable="false"
+        >
+          <rect x="14" y="12" width="452" height="326" rx="28" fill="#fff" fillOpacity=".55" />
+          <text
+            x="240"
+            y="48"
+            textAnchor="middle"
+            fill="#397f73"
+            fontFamily="sans-serif"
+            fontSize="29"
+            fontWeight="700"
+          >
+            a² + b² = c²
+          </text>
+          <path
+            d="M150 230h120V140Z"
+            fill="#d8eee8"
+            fillOpacity=".8"
+            stroke="#438f80"
+            strokeWidth="4"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M150 230h120v120H150Z"
+            fill="#9bd6c8"
+            fillOpacity=".24"
+            stroke="#438f80"
+            strokeWidth="3"
+          />
+          <path
+            d="M270 140h90v90h-90Z"
+            fill="#f4d98e"
+            fillOpacity=".28"
+            stroke="#d7a94d"
+            strokeWidth="3"
+          />
+          <path
+            d="m150 230 120-90 90 120-120 90Z"
+            fill="#a9b9e4"
+            fillOpacity=".2"
+            stroke="#7089c2"
+            strokeWidth="3"
+          />
+          <path d="M250 210v20h20" fill="none" stroke="#438f80" strokeWidth="3" />
+          <text
+            x="210"
+            y="260"
+            textAnchor="middle"
+            fill="#397f73"
+            fontFamily="sans-serif"
+            fontSize="20"
+            fontWeight="700"
+          >
+            a
+          </text>
+          <text
+            x="305"
+            y="192"
+            textAnchor="middle"
+            fill="#9c762e"
+            fontFamily="sans-serif"
+            fontSize="20"
+            fontWeight="700"
+          >
+            b
+          </text>
+          <text
+            x="205"
+            y="168"
+            textAnchor="middle"
+            fill="#5474bd"
+            fontFamily="sans-serif"
+            fontSize="20"
+            fontWeight="700"
+            transform="rotate(-37 205 168)"
+          >
+            c
+          </text>
+        </svg>
+
+        <span className="home-math-background__symbol home-math-background__symbol--one">π</span>
+        <span className="home-math-background__symbol home-math-background__symbol--two">x²</span>
+        <span className="home-math-background__symbol home-math-background__symbol--three">△</span>
+      </div>
+
       {/* Hero */}
       <section className="mx-auto max-w-4xl px-4 pb-12 pt-12 text-center sm:pt-16">
         <div className="flex flex-wrap items-center justify-center gap-2">
@@ -101,114 +237,8 @@ export function HomePage() {
         </p>
       </section>
 
-      {/* Illustration mathématique animée */}
-      <section className="mx-auto max-w-5xl px-4 pb-16" aria-hidden="true">
-        <div className="home-math-scene h-56 overflow-hidden rounded-3xl border border-brand-100 shadow-sm sm:h-72">
-          <svg
-            viewBox="0 0 1200 420"
-            className="h-full w-full"
-            preserveAspectRatio="xMidYMid slice"
-            focusable="false"
-          >
-            <defs>
-              <linearGradient id="home-scene-background" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#effcf8" />
-                <stop offset="55%" stopColor="#f5f9ff" />
-                <stop offset="100%" stopColor="#fff8e8" />
-              </linearGradient>
-              <linearGradient id="home-scene-page" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#ffffff" />
-                <stop offset="100%" stopColor="#e6f5f1" />
-              </linearGradient>
-              <radialGradient id="home-scene-glow">
-                <stop offset="0%" stopColor="#b8eee0" stopOpacity=".65" />
-                <stop offset="100%" stopColor="#b8eee0" stopOpacity="0" />
-              </radialGradient>
-            </defs>
-
-            <rect width="1200" height="420" fill="url(#home-scene-background)" />
-            <circle cx="220" cy="85" r="190" fill="url(#home-scene-glow)" />
-            <circle cx="1010" cy="345" r="230" fill="url(#home-scene-glow)" />
-            <path
-              d="M0 330C170 280 250 385 435 340s275-74 430-25 218 31 335-9v114H0Z"
-              fill="#dff4ed"
-              opacity=".58"
-            />
-            <path
-              d="M0 365c180-42 305 34 480 0s307-43 454-7 190 19 266-5v67H0Z"
-              fill="#d4eee9"
-              opacity=".56"
-            />
-
-            <g className="home-math-scene__float home-math-scene__float--slow">
-              <rect x="128" y="92" width="148" height="66" rx="20" fill="#fff" opacity=".88" />
-              <text x="202" y="135" textAnchor="middle" fill="#287d70" fontSize="29" fontWeight="700">
-                x + y
-              </text>
-            </g>
-            <g className="home-math-scene__float home-math-scene__float--quick">
-              <circle cx="1020" cy="115" r="43" fill="#fff" opacity=".86" />
-              <text x="1020" y="126" textAnchor="middle" fill="#e39b35" fontSize="35" fontWeight="700">
-                π
-              </text>
-            </g>
-            <g className="home-math-scene__float home-math-scene__float--slow">
-              <rect x="890" y="255" width="156" height="62" rx="19" fill="#fff" opacity=".88" />
-              <text x="968" y="295" textAnchor="middle" fill="#5474bd" fontSize="25" fontWeight="700">
-                a² + b²
-              </text>
-            </g>
-            <g className="home-math-scene__float home-math-scene__float--quick">
-              <path d="m338 91 28 49h-56Z" fill="#f4c76e" opacity=".9" />
-              <path d="m338 106 15 26h-30Z" fill="#fff8e8" />
-            </g>
-
-            <g className="home-math-scene__float">
-              <path
-                d="M404 184c55-25 109-25 164 0v142c-55-25-109-25-164 0Z"
-                fill="url(#home-scene-page)"
-                stroke="#9bcfc3"
-                strokeWidth="4"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M568 184c55-25 109-25 164 0v142c-55-25-109-25-164 0Z"
-                fill="#fff"
-                stroke="#9bcfc3"
-                strokeWidth="4"
-                strokeLinejoin="round"
-              />
-              <path d="M568 187v138" stroke="#83bdb0" strokeWidth="4" />
-              <path d="M433 218c35-12 69-12 101 0M433 244c35-12 69-12 101 0M433 270c35-12 69-12 101 0" fill="none" stroke="#b4dbd2" strokeWidth="5" strokeLinecap="round" />
-              <path d="M601 218c35-12 69-12 101 0M601 244c35-12 69-12 101 0M601 270c35-12 69-12 101 0" fill="none" stroke="#b4dbd2" strokeWidth="5" strokeLinecap="round" />
-            </g>
-
-            <g className="home-math-scene__float home-math-scene__float--quick">
-              <circle cx="790" cy="111" r="29" fill="#fff" opacity=".8" />
-              <path d="m790 91 17 31h-34Z" fill="none" stroke="#e39b35" strokeWidth="4" strokeLinejoin="round" />
-            </g>
-            <path
-              className="home-math-scene__graph"
-              d="m774 280 44-35 43 16 48-66"
-              fill="none"
-              stroke="#5c8acb"
-              strokeWidth="5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <g className="home-math-scene__spark" fill="#e7ad4b">
-              <path d="m300 244 7 19 19 7-19 7-7 19-7-19-19-7 19-7Z" />
-              <path d="m840 91 5 13 13 5-13 5-5 13-5-13-13-5 13-5Z" />
-            </g>
-            <circle cx="362" cy="315" r="6" fill="#69b6a5" />
-            <circle cx="817" cy="339" r="5" fill="#e7ad4b" />
-            <circle cx="1101" cy="211" r="7" fill="#86a7dc" />
-          </svg>
-        </div>
-      </section>
-
       {/* Tout pour progresser */}
-      <section className="border-t border-slate-200 bg-paper py-14">
+      <section className="border-t border-slate-200 bg-white/55 py-14 backdrop-blur-[2px]">
         <div className="mx-auto max-w-6xl px-4">
           <h2 className="text-center font-display text-2xl font-bold text-ink sm:text-3xl">
             Tout pour progresser, au même endroit
@@ -286,7 +316,7 @@ export function HomePage() {
       </section>
 
       {/* CTA final */}
-      <section className="bg-brand-600 py-12 text-white">
+      <section className="bg-brand-600/90 py-12 text-white backdrop-blur-[2px]">
         <div className="mx-auto flex max-w-4xl flex-col items-center justify-between gap-6 px-4 text-center md:flex-row md:text-left">
           <div>
             <h2 className="font-display text-2xl font-bold">
